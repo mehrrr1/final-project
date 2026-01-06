@@ -1,43 +1,128 @@
-import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import axios from "axios";
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { FiBook, FiMail, FiLock } from 'react-icons/fi';
 
-const Login = ({ setUser }) => {
-  const [formData, setFormData] = useState({ email: "", password: "" });
-  const [message, setMessage] = useState("");
+const Login = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { login } = useAuth();
   const navigate = useNavigate();
-
-  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    try {
-      const res = await axios.post("http://localhost:5000/api/users/login", formData);
-      localStorage.setItem("userId", res.data._id);
-      setUser(res.data);
-      navigate("/home");
-    } catch (err) {
-      setMessage(err.response?.data?.message || "Login failed");
+    setError('');
+
+    if (!email || !password) {
+      setError('Please fill in all fields');
+      return;
+    }
+
+    setLoading(true);
+    const result = await login(email, password);
+    setLoading(false);
+
+    if (result.success) {
+      if (result.isAdmin) {
+        navigate('/admin/dashboard');
+      } else {
+        navigate('/home');
+      }
+    } else {
+      setError(result.message || 'Invalid credentials');
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-100 to-blue-300">
-      <div className="w-full max-w-md bg-white p-6 rounded-lg shadow-lg">
-        <h2 className="text-2xl font-bold mb-4 text-center">Login</h2>
-        {message && <p className="mb-4 text-red-600">{message}</p>}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input type="email" name="email" placeholder="Email" value={formData.email}
-                 onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2" required/>
-          <input type="password" name="password" placeholder="Password" value={formData.password}
-                 onChange={handleChange} className="w-full border border-gray-300 rounded px-3 py-2" required/>
-          <button className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">
-            Login
-          </button>
-        </form>
-        <p className="mt-4 text-center text-gray-600">
-          Don’t have an account? <Link to="/signup" className="text-blue-600 font-semibold">Create one</Link>
-        </p>
+    <div className="min-h-screen flex items-center justify-center relative">
+      {/* Background Image */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{
+          backgroundImage: `url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1920')`,
+        }}
+      ></div>
+      
+      {/* Dark Overlay */}
+      <div className="absolute inset-0 bg-black opacity-60"></div>
+      
+      {/* Login Card */}
+      <div className="relative z-10 w-full max-w-md px-6">
+        <div className="bg-white rounded-2xl shadow-2xl p-8">
+          {/* Logo & Branding */}
+          <div className="flex flex-col items-center mb-6">
+            <div className="bg-gradient-to-r from-amber-700 to-amber-900 p-4 rounded-full mb-4">
+              <FiBook className="h-12 w-12 text-white" />
+            </div>
+            <h1 className="text-4xl font-bold text-amber-900 mb-2">BookVault</h1>
+            <p className="text-gray-600 text-center text-sm">
+              Your Digital Library Companion
+            </p>
+          </div>
+          
+          <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">
+            Login to Continue
+          </h2>
+
+          {error && (
+            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 text-sm">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Email Address
+              </label>
+              <div className="relative">
+                <FiMail className="absolute left-3 top-3.5 h-5 w-5 text-gray-400" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-700 focus:border-transparent outline-none"
+                  placeholder="Enter your email"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Password
+              </label>
+              <div className="relative">
+                <FiLock className="absolute left-3 top-3.5 h-5 w-5 text-gray-400" />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-700 focus:border-transparent outline-none"
+                  placeholder="Enter your password"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-gradient-to-r from-amber-700 to-amber-900 text-white py-3 rounded-lg font-semibold hover:from-amber-800 hover:to-amber-950 transition duration-300 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Logging in...' : 'Login'}
+            </button>
+          </form>
+
+          <div className="mt-6 text-center">
+            <p className="text-gray-600 text-sm">
+              Don't have an account?{' '}
+              <Link to="/signup" className="text-amber-700 font-semibold hover:underline">
+                Sign Up
+              </Link>
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

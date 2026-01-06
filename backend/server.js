@@ -1,27 +1,41 @@
-import express from "express";
-import dotenv from "dotenv";
-import cors from "cors";
-import connectDB from "./config/db.js";
-import bookRoutes from "./routes/bookRoutes.js";
-import rentalRoutes from "./routes/rentalRoutes.js";
-import userRoutes from "./routes/userRoutes.js";
-
-dotenv.config();
-connectDB();
+// backend/server.js
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+require('dotenv').config();
 
 const app = express();
 
-// Middleware
-app.use(cors());
+// CORS
+app.use(
+  cors({
+    origin: 'http://localhost:3000',
+    credentials: true
+  })
+);
 app.use(express.json());
 
+// Connect to MongoDB
+mongoose
+  .connect(process.env.MONGODB_URI)
+  .then(() => console.log('✅ MongoDB Connected Successfully'))
+  .catch((err) => console.log('❌ MongoDB Connection Error:', err));
+
 // Routes
-app.use("/api/books", bookRoutes);
-app.use("/api/rentals", rentalRoutes);
-app.use("/api/users", userRoutes);
+const authRoutes = require('./routes/auth');
+const bookRoutes = require('./routes/books');
+const userRoutes = require('./routes/users');
+
+app.use('/api/auth', authRoutes);
+app.use('/api/books', bookRoutes);
+app.use('/api/users', userRoutes);
 
 // Test route
-app.get("/", (req, res) => res.send("Backend is running..."));
+app.get('/', (req, res) => {
+  res.json({ message: '🚀 BookVault API is running!' });
+});
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
+});
